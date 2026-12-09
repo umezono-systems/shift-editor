@@ -55,6 +55,8 @@
   <!-- v0.1-48_work: 勤務パターンに関係勤務地（複数）を追加。選択中勤務地を含むパターンだけを編成ツールへ表示し、OfficeStation取込直後の未設定パターンは編成候補から除外。勤務パターンツールは横スクロール対応。 -->
   <!-- v0.1-40_work: 必須スタッフ条件の管理・自動編成反映を追加。既存DB構造変更なし。 -->
   <!-- v0.1-39_work: 自動編成第2段階。補完/再編成モード、既存シフト保護、月間勤務時間バランス、不足理由表示を追加。DB構造変更なし。 -->
+  <!-- STEP5-247-3: 時間有休の社員・日付・所属勤務地別検索キャッシュ。既存の判定・保存・競合防止は維持。 -->
+  <!-- STEP5-247-1: 勤務パターンID検索キャッシュ・時刻順表示。GAS/DB仕様変更なし。 -->
   <style>
     :root {
       --green-900: #103a2f;
@@ -284,6 +286,9 @@
       box-shadow: inset -1px 0 0 var(--line), inset 0 -1px 0 var(--line);
     }
     .shift-table th.staff-col { z-index: 10; }
+    /* STEP5-248-1: 日別出勤人数。日付と同じ固定ヘッダー内に表示。 */
+    .shift-table .daily-headcount2481 { display: block; width: fit-content; margin: 3px auto 0; padding: 1px 5px; border: 1px solid rgba(40,107,80,.25); border-radius: 5px; background: #fff; color: var(--green-900); font-size: 10px; line-height: 1.25; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .shift-table.density-compact .daily-headcount2481 { font-size: 9px; margin-top: 2px; padding: 1px 4px; }
     .shift-table th.calendar-saturday { background: #d9eaf7; color: #1f5682; }
     .shift-table th.calendar-sunday { background: #f5dadd; color: #922f37; }
     .shift-table th.calendar-holiday { background: #f4d8c9; color: #9b3f1d; }
@@ -587,8 +592,10 @@
 
     .operation-busy-layer { position: fixed; inset: 0; z-index: 96; display: grid; place-items: center; padding: 24px; background: rgba(246, 249, 247, .68); backdrop-filter: blur(1.5px); }
     .operation-busy-layer[hidden] { display: none; }
-    .operation-busy-card { min-width: min(360px, 92vw); max-width: 460px; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--green-200); border-radius: 14px; background: #fff; box-shadow: 0 18px 50px rgba(28, 59, 48, .16); }
-    .operation-spinner { width: 34px; height: 34px; flex: 0 0 auto; border: 4px solid var(--green-200); border-top-color: var(--green-700); border-radius: 50%; animation: auth-spin .8s linear infinite; }
+    .operation-busy-card { width: min(420px, 100%); min-width: 0; max-width: 460px; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--green-200); border-radius: 14px; background: #fff; box-shadow: 0 18px 50px rgba(28, 59, 48, .16); }
+    /* STEP5-247-4: fixed spinner footprint; rotate only the highlight, not the layout box. */
+    .operation-spinner { width: 34px; height: 34px; flex: 0 0 34px; }
+    .operation-busy-card > div:last-child { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
     .operation-busy-card strong { display: block; color: var(--green-900); font-size: 14px; }
     .operation-busy-card small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.55; }
 
@@ -609,12 +616,15 @@
     .auth-message { min-height: 20px; margin: 2px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
     .auth-message.error { color: var(--danger); }
     .auth-note { margin: 14px 0 0; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.6; }
-    .auth-loading { min-height: 188px; display: grid; place-items: center; text-align: center; gap: 12px; padding: 22px 8px; }
+    .auth-loading { min-height: 188px; display: grid; grid-template-rows: 42px auto; align-content: start; justify-items: center; text-align: center; gap: 12px; padding: 22px 8px; }
     .auth-loading[hidden] { display: none; }
-    .auth-spinner { width: 42px; height: 42px; border: 4px solid var(--green-200); border-top-color: var(--green-700); border-radius: 50%; animation: auth-spin .8s linear infinite; }
+    .auth-spinner { width: 42px; height: 42px; }
+    .auth-spinner, .operation-spinner { position: relative; display: block; box-sizing: border-box; border-radius: 50%; box-shadow: inset 0 0 0 4px var(--green-200); }
+    .auth-spinner::after, .operation-spinner::after { content: ""; position: absolute; inset: 0; box-sizing: border-box; border: 4px solid transparent; border-top-color: var(--green-700); border-radius: 50%; transform-origin: 50% 50%; animation: auth-spin .8s linear infinite; pointer-events: none; }
     .auth-loading strong { display: block; color: var(--green-900); font-size: 14px; }
     .auth-loading small { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.55; }
-    @keyframes auth-spin { to { transform: rotate(360deg); } }
+    @keyframes auth-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .auth-spinner::after, .operation-spinner::after { animation: none; } }
 
 
     .nav button:disabled { opacity: .42; cursor: not-allowed; }
@@ -892,6 +902,21 @@
       .employee-request-card { display:grid; }
       .employee-request-card-actions { justify-content:flex-start; }
     }
+    /* STEP5-248-2: staff monthly summary, read-only and on demand. */
+    .staff-summary-trigger2482 { display:inline-flex; align-items:center; gap:5px; max-width:100%; padding:0; border:0; background:transparent; color:var(--green-900); font-weight:800; font-size:inherit; text-align:left; }
+    .staff-summary-trigger2482:hover { text-decoration:underline; }
+    .staff-summary-trigger2482:focus-visible { outline:2px solid var(--green-600); outline-offset:3px; border-radius:3px; }
+    .staff-summary-trigger2482 svg { width:13px; height:13px; flex:0 0 13px; color:var(--green-700); }
+    .staff-summary-dialog2482 { box-sizing:border-box; width:min(480px,calc(100% - 32px)); max-height:calc(100% - 32px); padding:20px; border:1px solid var(--line); border-radius:14px; background:#fff; color:var(--text); box-shadow:var(--shadow); overflow:auto; }
+    .staff-summary-dialog2482::backdrop { background:rgba(20,49,39,.50); }
+    .staff-summary-dialog2482 h2 { margin:0 0 5px; font-size:18px; }
+    .staff-summary-dialog2482 p { margin:6px 0 12px; font-size:12px; line-height:1.6; }
+    .staff-summary-grid2482 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
+    .staff-summary-metric2482 { padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:var(--green-050); min-width:0; }
+    .staff-summary-metric2482 dt { font-size:11px; color:var(--muted); overflow-wrap:anywhere; }
+    .staff-summary-metric2482 dd { margin:4px 0 0; font-size:19px; font-weight:800; color:var(--green-900); font-variant-numeric:tabular-nums; }
+    .staff-summary-dialog2482 .dialog-actions { display:flex; justify-content:flex-end; }
+    @media(max-width:360px) { .staff-summary-dialog2482 { padding:14px; } .staff-summary-grid2482 { gap:5px; } .staff-summary-metric2482 { padding:8px; } }
   </style>
 </head>
 <body>
@@ -1297,7 +1322,7 @@
                 <div class="form-field"><label for="patternEnd">終了時刻（L勤務は空欄）</label><input id="patternEnd" type="time"><small>名称が「10:00(60)L」等で終わる場合のみ空欄にできます。</small></div>
                 <div class="form-field"><label for="patternBreak">休憩（分）</label><input id="patternBreak" type="number" min="0" step="1" value="60"></div>
                 <div class="form-field"><label for="patternPosition">標準担当場所</label><select id="patternPosition"></select></div>
-                <div class="form-field"><label for="patternSort">表示順</label><input id="patternSort" type="number" step="1" value="0"></div>
+                <div class="form-field" style="display:none" aria-hidden="true"><label for="patternSort">表示順（互換用）</label><input id="patternSort" type="number" step="1" value="0" tabindex="-1"></div>
                 <div class="form-field"><label for="patternStatus">状態</label><select id="patternStatus"><option value="active">利用中</option><option value="inactive">停止</option></select></div>
                 <div class="form-field full">
                   <label class="form-check"><input id="patternOfficeEnabled" type="checkbox">OfficeStation連携対象</label>
@@ -1844,6 +1869,14 @@
     </section>
   </div>
 
+  <dialog id="staffSummaryDialog2482" class="staff-summary-dialog2482" aria-labelledby="staffSummaryTitle2482">
+    <h2 id="staffSummaryTitle2482">スタッフ別勤務集計</h2>
+    <p id="staffSummaryContext2482"></p>
+    <dl id="staffSummaryMetrics2482" class="staff-summary-grid2482"></dl>
+    <p id="staffSummaryNote2482"></p>
+    <form method="dialog" class="dialog-actions"><button type="submit" class="btn" autofocus>閉じる</button></form>
+  </dialog>
+
   <script>
     'use strict';
 
@@ -1884,6 +1917,9 @@
       bootstrap: null,
       authenticatedBootstrap: null,
       workplaceCache: {},
+      shiftPatternIndex2471: null,
+      consecutiveWarningRender2472: null,
+      timeLeaveIndex2473: null,
       periodWorkspaceCache: {},
       activePeriodWorkspace: null,
       auth: null,
@@ -1966,6 +2002,7 @@
       document.getElementById('step5230TimeLeaveDialog').addEventListener('click', (event) => {
         if (event.target.id === 'step5230TimeLeaveDialog') closeStep5230TimeLeave();
       });
+      document.getElementById('staffSummaryDialog2482').addEventListener('close', () => { if (!document.getElementById('staffSummaryDialog2482').open) closeStaffSummary2482(); });
       document.addEventListener('keydown', handleEditorLayoutKeydown);
       applyEditorLayoutPreference();
       document.getElementById('retryButton').addEventListener('click', handleRetry);
@@ -2170,6 +2207,7 @@
     }
 
     function handleEditorLayoutKeydown(event) {
+      if (document.getElementById('staffSummaryDialog2482')?.open) return;
       if (event.key === 'Escape') { closeConditionDrawer(); closeDailyTimeline(); closeShiftRequests(); closePublishHistory(); closeShiftCheckModal(); closeStep5230TimeLeave(); }
     }
 
@@ -2315,9 +2353,11 @@
       state.shiftRequestData = null;
       state.shiftRequestLoading = null;
       state.workplaceCache = data.workplace_cache && typeof data.workplace_cache === 'object' ? data.workplace_cache : {};
+      invalidateShiftPatternIndex2471();
       state.staffDirectory = Array.isArray(data.staff_directory) ? data.staff_directory : [];
       state.periodWorkspaceCache = {};
       state.activePeriodWorkspace = null;
+      state.timeLeaveIndex2473 = null;
       const initialWorkspace = data.period_workspace || {
         current_period: data.current_period || null,
         period_records: {},
@@ -2404,6 +2444,7 @@
     }
 
     function setPrimaryView(view) {
+      if (view !== 'admin') closeStaffSummary2482();
       const entry = document.getElementById('entryPortal');
       const employee = document.getElementById('employeePortal');
       const admin = document.getElementById('adminApp');
@@ -2909,10 +2950,13 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     }
 
     function clearAuthenticatedCache() {
+      closeStaffSummary2482();
       state.authenticatedBootstrap = null;
       state.workplaceCache = {};
+      invalidateShiftPatternIndex2471();
       state.periodWorkspaceCache = {};
       state.activePeriodWorkspace = null;
+      state.timeLeaveIndex2473 = null;
       state.staffDirectory = [];
       state.selectedWorkplaceCode = '';
       state.workplaceContext = null;
@@ -3375,13 +3419,16 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     }
 
     function renderStaffRoster(staff, period, masterData) {
+      closeStaffSummary2482();
       const head = document.getElementById('shiftHead');
       const body = document.getElementById('shiftBody');
       const dates = buildDateRange(period.start_date, period.end_date);
       const headerCells = ['<th class="staff-col">スタッフ</th>'];
-      dates.forEach((date) => headerCells.push(buildCalendarHeaderCell(date)));
+      dates.forEach((date) => headerCells.push(buildCalendarHeaderCell(date, true)));
       head.innerHTML = '<tr>' + headerCells.join('') + '</tr>';
+      refreshDailyHeadcounts2481('', period.shift_period_id);
       if (!staff.length) {
+        state.consecutiveWarningRender2472 = null;
         const span = Math.max(2, dates.length + 1);
         body.innerHTML = '<tr class="empty-row"><td class="staff-col">対象スタッフなし</td><td colspan="' + (span - 1) + '">対象スタッフがありません。</td></tr>';
         document.getElementById('staffCount').textContent = '0名';
@@ -3415,8 +3462,11 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
             buildShiftCellContentHtml(assignment) +
             buildStep5230ShiftCellButtons(assignment, editable) + '</td>';
         }).join('');
-        return '<tr data-employee-id="' + escapeHtml(person.employee_id) + '"><td class="staff-col"><strong>' + escapeHtml(person.display_name || person.employee_id) + '</strong><span class="staff-meta">' + escapeHtml(metaParts.join(' · ')) + '</span></td>' + cells + '</tr>';
+        return '<tr data-employee-id="' + escapeHtml(person.employee_id) + '"><td class="staff-col"><button type="button" class="staff-summary-trigger2482" data-staff-summary2482="' + escapeHtml(person.employee_id) + '" title="月度内の勤務・休暇集計を表示"><span>' + escapeHtml(person.display_name || person.employee_id) + '</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13V8m5 5V3m5 10V6"/></svg></button><span class="staff-meta">' + escapeHtml(metaParts.join(' · ')) + '</span></td>' + cells + '</tr>';
       }).join('');
+      body.querySelectorAll('[data-staff-summary2482]').forEach((button) => {
+        button.addEventListener('click', () => openStaffSummary2482(button.dataset.staffSummary2482));
+      });
       if (editable) {
         body.querySelectorAll('.shift-cell[data-cell-key]').forEach((cell) => {
           cell.addEventListener('click', (event) => { if (!(event.target && event.target.closest('[data-segment-edit], [data-hourly-edit]'))) handleShiftCellInput(cell); });
@@ -3473,6 +3523,8 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     }
 
     function renderBlankEditor(startDateText, endDateText) {
+      closeStaffSummary2482();
+      state.consecutiveWarningRender2472 = null;
       const head = document.getElementById('shiftHead');
       const body = document.getElementById('shiftBody');
       const dates = buildDateRange(startDateText, endDateText);
@@ -4315,13 +4367,13 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       const positionRoot = document.getElementById('positionTools');
       const allPatterns = Array.isArray(masterData.shift_patterns) ? masterData.shift_patterns : [];
       const selectedWorkplaceCode = String(state.selectedWorkplaceCode || state.bootstrap?.workplace_context?.selected_workplace_code || '');
-      const patterns = allPatterns.filter((row) => {
+      const patterns = sortPatternsForDisplay2471(allPatterns.filter((row) => {
         const related = Array.isArray(row.related_workplace_codes) ? row.related_workplace_codes : [];
         if (related.length) return !selectedWorkplaceCode || related.includes(selectedWorkplaceCode);
         if (row.workplace_code) return !selectedWorkplaceCode || String(row.workplace_code) === selectedWorkplaceCode;
         if (row.office_station_enabled && String(row.remarks || '').startsWith('OfficeStation取込')) return false;
         return true;
-      });
+      }));
       const positions = Array.isArray(masterData.positions) ? masterData.positions : [];
       const editable = isCurrentPeriodEditable();
       sanitizeEditorSelectionForMasterData(masterData);
@@ -4539,16 +4591,30 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       return Boolean(ws && ws.time_leave_contract_seen &&
         (ws.time_leave_preservation_error || (ws.time_leave_schema_ready && !ws.time_leave_payload_valid)));
     }
+    // STEP5-247-3: index the current hourly-leave payload by employee/date/home.
+    // Workspace reload replaces the source array; current code never mutates its rows.
+    // Do not reuse an index across a different payload or an invalid contract.
+    function getTimeLeaveIndex2473(rows) {
+      const cached = state.timeLeaveIndex2473;
+      if (cached && cached.source === rows) return cached.byKey;
+      const byKey = new Map();
+      rows.forEach((row) => {
+        if (String(row?.status || 'active').toLowerCase() !== 'active') return;
+        const key = JSON.stringify([String(row?.employee_id || ''), String(row?.work_date || ''), String(row?.workplace_code || '')]);
+        if (!byKey.has(key)) byKey.set(key, []);
+        byKey.get(key).push(row);
+      });
+      state.timeLeaveIndex2473 = { source: rows, byKey };
+      return byKey;
+    }
     function getStep5230ActiveTimeLeaves(employeeId, workDate) {
       const ws = state.activePeriodWorkspace;
       if (!ws?.time_leave_payload_valid) return [];
       const targetHome = String(getEmployeeHomeWorkplace(employeeId) || state.selectedWorkplaceCode || '');
-      return ws.time_leaves.filter((row) =>
-        String(row?.employee_id || '') === String(employeeId || '') &&
-        String(row?.work_date || '') === String(workDate || '') &&
-        String(row?.workplace_code || '') === targetHome &&
-        String(row?.status || 'active').toLowerCase() === 'active'
-      );
+      const key = JSON.stringify([String(employeeId || ''), String(workDate || ''), targetHome]);
+      const rows = getTimeLeaveIndex2473(ws.time_leaves).get(key);
+      // Match filter(): return a fresh array in original source order.
+      return rows ? rows.slice() : [];
     }
     function hasTimeLeaveOnCell5237(employeeId, workDate) {
       return getStep5230ActiveTimeLeaves(employeeId, workDate).length > 0;
@@ -4649,7 +4715,117 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       if (hourly) hourly.addEventListener('click', (event) => {
         event.stopPropagation(); openStep5230TimeLeave(cell.dataset.employeeId, cell.dataset.workDate);
       });
-      refreshConsecutiveWarnings();
+      refreshConsecutiveWarnings(String(cell.dataset.employeeId || ''));
+      refreshDailyHeadcounts2481(String(cell.dataset.workDate || ''));
+    }
+
+    // STEP5-248-1: daily planned attendance, not the time/position coverage check.
+    // Count unique employees with active placements at the selected workplace.
+    // GAS already synthesizes a placement for legacy assignments without a stored one;
+    // do not synthesize here, since the editor may have just deleted the last placement.
+    // STEP5-248-3: shared work/placement rules for both read-only summaries.
+    // Match the existing GAS compatibility rule: non-full-day-leave legacy rows
+    // (including blank work_type) are work, not an additional leave category.
+    function isActiveSummaryRow2483(row) {
+      return Boolean(row) && !['inactive','deleted','cancelled','void'].includes(String(row.status || '').trim().toLowerCase());
+    }
+    function isSummaryWork2483(row) {
+      return isActiveSummaryRow2483(row) && !isFullDayLeaveAssignment(row);
+    }
+    function hasSummaryPlacement2483(row, workplaceCode) {
+      return Boolean(workplaceCode) && isSummaryWork2483(row) &&
+        (Array.isArray(row.placements) ? row.placements : []).some(p =>
+          isActiveSummaryRow2483(p) && String(p.workplace_code || '') === workplaceCode);
+    }
+    function collectDailyHeadcounts2481(cells, workplaceCode, dates) {
+      const target = String(workplaceCode || '');
+      const byDate = new Map(dates.map((date) => [String(date), new Set()]));
+      if (target) Object.values(cells || {}).forEach((assignment) => {
+        if (!isSummaryWork2483(assignment)) return;
+        const employee = String(assignment.employee_id || '');
+        const dateSet = byDate.get(String(assignment.work_date || ''));
+        if (!employee || !dateSet) return;
+        if (hasSummaryPlacement2483(assignment, target)) dateSet.add(employee);
+      });
+      return new Map(Array.from(byDate, ([date, employees]) => [date, employees.size]));
+    }
+
+    function refreshDailyHeadcounts2481(workDate = '', periodId = state.bootstrap?.current_period?.shift_period_id) {
+      const draft = getCurrentDraftState();
+      const workplaceCode = String(state.selectedWorkplaceCode || '');
+      const nodes = Array.from(document.querySelectorAll('#shiftHead [data-daily-headcount2481]'))
+        .filter((node) => !workDate || node.dataset.dailyHeadcount2481 === workDate);
+      if (!nodes.length) return;
+      const ready = Boolean(draft?.cells && workplaceCode && periodId && String(draft.shift_period_id || '') === String(periodId));
+      const counts = ready ? collectDailyHeadcounts2481(draft.cells, workplaceCode, nodes.map((node) => node.dataset.dailyHeadcount2481)) : null;
+      nodes.forEach((node) => {
+        const count = counts?.get(node.dataset.dailyHeadcount2481);
+        const label = count === undefined ? '出勤 —' : '出勤 ' + count + '名';
+        if (node.textContent !== label) node.textContent = label;
+      });
+    }
+
+    // STEP5-248-2: count only the current month and loaded permission-scoped data.
+    // A day without a placement is not a confirmed public holiday; never infer leave.
+    function collectStaffSummary2482(cells, employeeId, dates, workplaceCode, timeLeaves, homeCode, hourlyReady) {
+      const result = { work:0, placed:0, PUBLIC_HOLIDAY:0, PAID_LEAVE:0, ABSENCE:0, SPECIAL_LEAVE:0, blank:0, hourlyMinutes:hourlyReady ? 0 : null };
+      const target = String(employeeId || '');
+      const dateSet = new Set(dates);
+      dateSet.forEach((date) => {
+        const row = cells?.[buildCellKey(target,date)];
+        if (!isActiveSummaryRow2483(row)) { result.blank++; return; }
+        const type = String(row.work_type || '');
+        if (isFullDayLeaveAssignment(row)) { result[type]++; return; }
+        if (isSummaryWork2483(row)) result.work++;
+        if (hasSummaryPlacement2483(row, workplaceCode)) result.placed++;
+      });
+      if (hourlyReady) {
+        for (const row of timeLeaves || []) {
+          if (String(row?.employee_id || '') !== target || !dateSet.has(String(row?.work_date || '')) || String(row?.workplace_code || '') !== homeCode || String(row?.status || 'active').toLowerCase() !== 'active') continue;
+          const minutes = Number(row.duration_minutes);
+          if (!Number.isInteger(minutes) || minutes <= 0) { result.hourlyMinutes = null; break; }
+          result.hourlyMinutes += minutes;
+        }
+      }
+      return result;
+    }
+
+    function closeStaffSummary2482() {
+      const dialog = document.getElementById('staffSummaryDialog2482');
+      if (dialog?.open) dialog.close();
+      for (const id of ['staffSummaryContext2482','staffSummaryMetrics2482','staffSummaryNote2482']) {
+        const node = document.getElementById(id); if (node) node.textContent = '';
+      }
+    }
+
+    function openStaffSummary2482(employeeId) {
+      const person = (state.bootstrap?.staff_roster || []).find(p => String(p.employee_id || '') === String(employeeId || ''));
+      const period = state.bootstrap?.current_period;
+      const draft = getCurrentDraftState();
+      const dialog = document.getElementById('staffSummaryDialog2482');
+      if (!state.auth || !person || !period?.shift_period_id || !draft?.cells || String(draft.shift_period_id) !== String(period.shift_period_id) || !dialog || dialog.open || state.periodBusy || state.draftBusy) return;
+      const dates = buildDateRange(period.start_date,period.end_date).map(formatDateKey);
+      if (!dates.length) return;
+      const home = String(person.workplace_code || getEmployeeHomeWorkplace(employeeId) || '');
+      const workplace = String(state.selectedWorkplaceCode || '');
+      const allowed = (state.workplaceContext?.available_workplaces || []).some(w => String(w.workplace_code || '') === home);
+      const ws = state.activePeriodWorkspace;
+      const hourlyReady = Boolean(home && allowed && ws?.time_leave_payload_valid && !isTimeLeaveWorkspaceUnsafe5237() && String(ws.current_period?.shift_period_id || '') === String(period.shift_period_id) && Array.isArray(ws.time_leaves));
+      const stats = collectStaffSummary2482(draft.cells,employeeId,dates,workplace,ws?.time_leaves,home,hourlyReady);
+      document.getElementById('staffSummaryContext2482').textContent = (person.display_name || employeeId) + ' / ' + (period.display_name || period.shift_period_id) + '（' + formatDate(period.start_date) + '〜' + formatDate(period.end_date) + '）';
+      const day = n => n + '日';
+      const leaveDay = n => allowed ? day(n) : '—';
+      const metrics = [ ['勤務入力日数',day(stats.work)], ['当勤務地への配置日数',day(stats.placed)], ['公休',leaveDay(stats.PUBLIC_HOLIDAY)], ['有休',leaveDay(stats.PAID_LEAVE)], ['欠勤',leaveDay(stats.ABSENCE)], ['特別休暇',leaveDay(stats.SPECIAL_LEAVE)], ['時間有休',stats.hourlyMinutes === null ? '—' : Math.floor(stats.hourlyMinutes/60) + '時間' + (stats.hourlyMinutes%60 ? stats.hourlyMinutes%60 + '分' : '')], ['勤務・休暇の未確認日',day(stats.blank)] ];
+      const root = document.getElementById('staffSummaryMetrics2482');
+      root.replaceChildren();
+      metrics.forEach(([label,value]) => {
+        const item = document.createElement('div'); item.className = 'staff-summary-metric2482';
+        const dt = document.createElement('dt'); dt.textContent = label;
+        const dd = document.createElement('dd'); dd.textContent = value;
+        item.append(dt,dd); root.append(item);
+      });
+      document.getElementById('staffSummaryNote2482').textContent = '読み込み済みの権限範囲内の予定（未保存の編集を含む）です。勤務入力日数は配置先にかかわらず1日1回集計します。未確認日は公休に含めません。他勤務地の未取得データがある場合、全社合計とは一致しません。' + (!allowed ? ' 所属勤務地が取得権限外または不明のため、全日休暇も集計表示していません。' : '') + (stats.hourlyMinutes === null ? ' 時間有休は取得範囲またはデータ状態を確認できないため集計していません。' : ' 時間有休は所属勤務地の有効な登録済み時間です。');
+      dialog.showModal();
     }
 
     function getMaxConsecutiveDays() {
@@ -4662,14 +4838,14 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       return Math.floor(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / 86400000);
     }
 
-    function collectWorkingDatesForConsecutiveCheck() {
+    function collectWorkingDatesForConsecutiveCheck(targetEmployeeId = '') {
       const byEmployee = {};
       const activePeriodId = String(state.activePeriodWorkspace?.current_period?.shift_period_id || getCurrentDraftState()?.shift_period_id || '');
       const addAssignment = (assignment) => {
         if (!assignment || isFullDayLeaveAssignment(assignment)) return;
         const employeeId = String(assignment.employee_id || '');
         const workDate = String(assignment.work_date || '');
-        if (!employeeId || !workDate) return;
+        if (!employeeId || !workDate || (targetEmployeeId && employeeId !== targetEmployeeId)) return;
         if (!byEmployee[employeeId]) byEmployee[employeeId] = new Set();
         byEmployee[employeeId].add(workDate);
       };
@@ -4683,9 +4859,9 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       return byEmployee;
     }
 
-    function calculateConsecutiveWarnings() {
+    function calculateConsecutiveWarnings(targetEmployeeId = '') {
       const limit = getMaxConsecutiveDays();
-      const workingDates = collectWorkingDatesForConsecutiveCheck();
+      const workingDates = collectWorkingDatesForConsecutiveCheck(targetEmployeeId);
       const byCell = {};
       const warningEmployees = new Set();
       let cellCount = 0;
@@ -4736,12 +4912,50 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       if (metric) metric.classList.toggle('warning', employeeCount > 0);
     }
 
-    function refreshConsecutiveWarnings() {
-      const result = calculateConsecutiveWarnings();
-      const visibleEmployees = new Set();
-      let visibleCellCount = 0;
-      let visibleMaxStreak = 0;
-      document.querySelectorAll('#shiftBody .shift-cell[data-cell-key]').forEach((cell) => {
+    // STEP5-247-2: single-cell edits recalculate only the affected employee.
+    // A full render or a change of period, roster, limit or cached workspace
+    // invalidates the partial-render context. The existing date rules are unchanged.
+    function getConsecutiveRenderContext2472(body) {
+      const period = state.bootstrap?.current_period || state.activePeriodWorkspace?.current_period || {};
+      const draft = getCurrentDraftState();
+      return {
+        body, firstRow: body?.firstElementChild || null,
+        auth: state.auth, workplace: String(state.selectedWorkplaceCode || ''),
+        draft, cells: draft?.cells, activeWorkspace: state.activePeriodWorkspace,
+        periodId: String(period.shift_period_id || ''),
+        startDate: String(period.start_date || ''), endDate: String(period.end_date || ''),
+        limit: getMaxConsecutiveDays(),
+        workspaces: Object.entries(state.periodWorkspaceCache || {}).map(([id, ws]) => [id, ws, ws?.draft_data_global?.assignments])
+      };
+    }
+
+    function sameConsecutiveRenderContext2472(a, b) {
+      if (!a || !b) return false;
+      const keys = ['body', 'firstRow', 'auth', 'workplace', 'draft', 'cells', 'activeWorkspace', 'periodId', 'startDate', 'endDate', 'limit'];
+      if (!keys.every((key) => Object.is(a[key], b[key]))) return false;
+      return a.workspaces.length === b.workspaces.length && a.workspaces.every((entry, i) => entry.every((value, j) => value === b.workspaces[i][j]));
+    }
+
+    function refreshConsecutiveWarnings(targetEmployeeId = '') {
+      const body = document.getElementById('shiftBody');
+      const context = getConsecutiveRenderContext2472(body);
+      const previous = state.consecutiveWarningRender2472;
+      let target = String(targetEmployeeId || '');
+      let cells = [];
+      if (target && body && sameConsecutiveRenderContext2472(previous?.context, context)) {
+        // Filter by exact ID instead of constructing a CSS selector from the ID.
+        Array.from(body.querySelectorAll('tr[data-employee-id]')).forEach((row) => {
+          if (String(row.dataset.employeeId || '') === target) {
+            cells.push(...row.querySelectorAll('.shift-cell[data-cell-key]'));
+          }
+        });
+      }
+      if (!cells.length) target = '';
+      const stats = target ? new Map(previous.stats) : new Map();
+      if (target) stats.delete(target);
+      else cells = Array.from(document.querySelectorAll('#shiftBody .shift-cell[data-cell-key]'));
+      const result = calculateConsecutiveWarnings(target);
+      cells.forEach((cell) => {
         const key = String(cell.dataset.cellKey || '');
         const streak = Number(result.byCell[key] || 0);
         cell.classList.toggle('consecutive-warning', streak > result.limit);
@@ -4753,18 +4967,25 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
           badge.textContent = streak + '連勤';
           cell.insertBefore(badge, cell.firstChild);
           cell.title = '連勤上限 ' + result.limit + '日を超えています（' + streak + '連勤）';
-          visibleEmployees.add(String(cell.dataset.employeeId || ''));
-          visibleCellCount += 1;
-          visibleMaxStreak = Math.max(visibleMaxStreak, streak);
+          const employeeId = String(cell.dataset.employeeId || '');
+          const item = stats.get(employeeId) || { cellCount: 0, maxStreak: 0 };
+          item.cellCount += 1;
+          item.maxStreak = Math.max(item.maxStreak, streak);
+          stats.set(employeeId, item);
         } else if (cell.title && cell.title.indexOf('連勤上限 ') === 0) {
           cell.removeAttribute('title');
         }
       });
-      renderConsecutiveWarningSummary({
-        employeeCount: Array.from(visibleEmployees).filter(Boolean).length,
-        cellCount: visibleCellCount,
-        maxStreak: visibleMaxStreak
+      let employeeCount = 0;
+      let cellCount = 0;
+      let maxStreak = 0;
+      stats.forEach((item, employeeId) => {
+        if (employeeId) employeeCount += 1;
+        cellCount += item.cellCount;
+        maxStreak = Math.max(maxStreak, item.maxStreak);
       });
+      state.consecutiveWarningRender2472 = { context, stats };
+      renderConsecutiveWarningSummary({ employeeCount, cellCount, maxStreak });
       return result;
     }
 
@@ -4847,14 +5068,45 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       return state.workplaceCache[String(workplaceCode || '')]?.master_data || { shift_patterns: [], positions: [], workplaces: [] };
     }
 
-    function getAllShiftPatterns() {
+    // STEP5-247-1: workplaceCache の更新時に破棄。検索のたびに全件収集・ソートしない。
+    function invalidateShiftPatternIndex2471() {
+      state.shiftPatternIndex2471 = null;
+    }
+
+    function getShiftPatternIndex2471() {
+      if (state.shiftPatternIndex2471) return state.shiftPatternIndex2471;
       const byId = {};
       Object.values(state.workplaceCache || {}).forEach((cached) => (cached?.master_data?.shift_patterns || []).forEach((row) => { if (row?.shift_pattern_id) byId[String(row.shift_pattern_id)] = row; }));
-      return Object.values(byId).sort((a,b) => Number(a.sort_order || 0) - Number(b.sort_order || 0) || String(a.pattern_name || '').localeCompare(String(b.pattern_name || ''), 'ja'));
+      const rows = Object.values(byId);
+      const index = { byId: new Map(rows.map((row) => [String(row.shift_pattern_id), row])), rows, legacyOrdered: null };
+      state.shiftPatternIndex2471 = index;
+      return index;
+    }
+
+    function getAllShiftPatterns() {
+      const index = getShiftPatternIndex2471();
+      // CSV照合等の内部利用順は従来どおり。呼出元で配列を変更してもキャッシュを壊さない。
+      if (!index.legacyOrdered) index.legacyOrdered = index.rows.slice().sort((a,b) => Number(a.sort_order || 0) - Number(b.sort_order || 0) || String(a.pattern_name || '').localeCompare(String(b.pattern_name || ''), 'ja'));
+      return index.legacyOrdered.slice();
     }
 
     function getPatternById(patternId) {
-      return getAllShiftPatterns().find((row) => String(row.shift_pattern_id || '') === String(patternId || '')) || null;
+      return getShiftPatternIndex2471().byId.get(String(patternId || '')) || null;
+    }
+
+    function patternClockMinutes2471(value) {
+      const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(value || '').trim());
+      if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return 1440;
+      return Number(match[1]) * 60 + Number(match[2]);
+    }
+
+    function sortPatternsForDisplay2471(rows) {
+      return (Array.isArray(rows) ? rows : []).slice().sort((a,b) =>
+        patternClockMinutes2471(a.start_time) - patternClockMinutes2471(b.start_time) ||
+        Number(isOpenEndedUiPattern(a)) - Number(isOpenEndedUiPattern(b)) ||
+        patternClockMinutes2471(a.end_time) - patternClockMinutes2471(b.end_time) ||
+        String(a.pattern_name || '').localeCompare(String(b.pattern_name || ''), 'ja') ||
+        String(a.shift_pattern_id || '').localeCompare(String(b.shift_pattern_id || ''), 'ja'));
     }
 
     function buildViewStaffRoster(workplaceCode, cachedRoster) {
@@ -4999,7 +5251,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     function populateDailyPatternEditor(assignment) {
       const select = document.getElementById('segmentDailyPattern');
       const homeWorkplaceCode = getEmployeeHomeWorkplace(assignment?.employee_id);
-      const patterns = getAllShiftPatterns().filter((row) => !row.workplace_code || String(row.workplace_code) === String(homeWorkplaceCode || ''));
+      const patterns = sortPatternsForDisplay2471(getAllShiftPatterns().filter((row) => !row.workplace_code || String(row.workplace_code) === String(homeWorkplaceCode || '')));
       select.innerHTML = patterns.map((row) => '<option value="' + escapeHtml(row.shift_pattern_id) + '">' + escapeHtml([row.office_station_pattern_code || row.pattern_code || '', row.pattern_name].filter(Boolean).join(' ')) + '</option>').join('');
       if (assignment?.shift_pattern_id && [...select.options].some((option) => option.value === assignment.shift_pattern_id)) select.value = assignment.shift_pattern_id;
       document.getElementById('segmentDailyRemarks').value = assignment?.remarks || '';
@@ -7667,7 +7919,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
         root.innerHTML = '<div class="master-list-empty">勤務パターンはまだ登録されていません。</div>';
         return;
       }
-      root.innerHTML = rows.map((row) => {
+      root.innerHTML = sortPatternsForDisplay2471(rows).map((row) => {
         const relatedText = (row.related_workplace_codes || []).length ? '関係 ' + row.related_workplace_codes.join(',') : (row.workplace_code ? '主 ' + row.workplace_code : (row.office_station_enabled && String(row.remarks || '').startsWith('OfficeStation取込') ? '関係勤務地未設定' : '共通'));
         const meta = [relatedText, row.start_time + '-' + (row.end_time || (isOpenEndedUiPattern(row) ? 'L' : '')), '休憩' + Number(row.break_minutes || 0) + '分', row.office_station_pattern_code ? 'OS ' + row.office_station_pattern_code : 'OS未設定'].join(' · ');
         return '<button class="master-row ' + (row.status === 'inactive' ? 'inactive' : '') + '" type="button" data-pattern-id="' + escapeHtml(row.shift_pattern_id) + '"><strong>' + escapeHtml(row.pattern_name || row.shift_pattern_id) + '<span class="status-pill ' + (row.status === 'inactive' ? 'inactive' : '') + '">' + (row.status === 'inactive' ? '停止' : '利用中') + '</span></strong><small>' + escapeHtml(meta) + '</small></button>';
@@ -7692,7 +7944,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     function renderPatternWorkplaceBulkEditor(rows, workplaces) {
       const root = document.getElementById('patternWorkplaceBulkList');
       if (!root) return;
-      const patterns = Array.isArray(rows) ? rows : [];
+      const patterns = sortPatternsForDisplay2471(rows);
       const workplaceRows = Array.isArray(workplaces) ? workplaces : [];
       if (!patterns.length) {
         root.innerHTML = '<div class="pattern-bulk-empty">勤務パターンはまだ登録されていません。</div>';
@@ -8122,7 +8374,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
         '<span class="import-summary-pill danger">要確認 ' + (Number(counts.unlinked || 0) + Number(counts.invalid || 0) + Number(counts.conflict || 0)) + '件</span>'
       ].join('');
       const allPatterns = Array.isArray(state.masterSettings?.shift_patterns) ? state.masterSettings.shift_patterns : [];
-      const patterns = allPatterns.filter((pattern) => pattern.status !== 'inactive' && !pattern.office_station_pattern_code);
+      const patterns = sortPatternsForDisplay2471(allPatterns.filter((pattern) => pattern.status !== 'inactive' && !pattern.office_station_pattern_code));
       const patternLabel = (pattern) => [
         pattern?.pattern_name || pattern?.shift_pattern_id || '',
         pattern?.start_time ? pattern.start_time + '-' + (pattern.end_time || (isOpenEndedUiPattern(pattern) ? 'L' : '')) : '',
@@ -8414,6 +8666,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
           workplaces: availableWorkplaces
         });
       });
+      invalidateShiftPatternIndex2471();
     }
 
     function setMasterMessage(id, message, isError = false) {
@@ -8525,13 +8778,14 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       return { className: '', holidayName: '', closedDay: null };
     }
 
-    function buildCalendarHeaderCell(date) {
+    function buildCalendarHeaderCell(date, showHeadcount2481 = false) {
       const meta = getCalendarDayMeta(date);
       const titleText = meta.closedDay ? ('休業日' + (meta.closedDay.remarks ? '：' + meta.closedDay.remarks : '')) : meta.holidayName;
       const title = titleText ? ' title="' + escapeHtml(titleText) + '"' : '';
       return '<th class="' + meta.className + '"' + title + '>' +
         (date.getMonth() + 1) + '/' + date.getDate() + '<br><small>' + weekdayJa(date) +
-        (meta.closedDay ? '・休業' : (meta.holidayName ? '・祝' : '')) + '</small></th>';
+        (meta.closedDay ? '・休業' : (meta.holidayName ? '・祝' : '')) + '</small>' +
+        (showHeadcount2481 ? '<span class="daily-headcount2481" data-daily-headcount2481="' + escapeHtml(formatDateKey(date)) + '" title="選択中の勤務地に配置されている出勤予定人数（未保存の編集を含む）。時間帯別の最低人数判定ではありません。">出勤 —</span>' : '') + '</th>';
     }
 
     function buildDateRange(startDateText, endDateText) {
