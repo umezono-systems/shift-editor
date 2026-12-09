@@ -5100,13 +5100,30 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       return Number(match[1]) * 60 + Number(match[2]);
     }
 
+    // STEP5-247-6A: 表示専用。勤務名の最初の時刻より前を略称グループとして扱う。
+    function patternDisplayPrefix2476A(name) {
+      const text = String(name || '').normalize('NFKC').trim();
+      const clock = /(^|[^0-9])((?:[01]?\d|2[0-3]):[0-5]\d)(?![0-9])/.exec(text);
+      return clock ? text.slice(0, clock.index + clock[1].length).trim().replace(/\s+/g, ' ') : '';
+    }
+
     function sortPatternsForDisplay2471(rows) {
-      return (Array.isArray(rows) ? rows : []).slice().sort((a,b) =>
-        patternClockMinutes2471(a.start_time) - patternClockMinutes2471(b.start_time) ||
-        Number(isOpenEndedUiPattern(a)) - Number(isOpenEndedUiPattern(b)) ||
-        patternClockMinutes2471(a.end_time) - patternClockMinutes2471(b.end_time) ||
-        String(a.pattern_name || '').localeCompare(String(b.pattern_name || ''), 'ja') ||
-        String(a.shift_pattern_id || '').localeCompare(String(b.shift_pattern_id || ''), 'ja'));
+      // 略称の抽出は各行1回のみ。検索用Map・内部処理順・元データには触れない。
+      return (Array.isArray(rows) ? rows : []).map((row) => ({
+        row,
+        prefix: patternDisplayPrefix2476A(row.pattern_name),
+        start: patternClockMinutes2471(row.start_time),
+        open: Number(isOpenEndedUiPattern(row)),
+        end: patternClockMinutes2471(row.end_time),
+        breakMinutes: Number(row.break_minutes || 0)
+      })).sort((a,b) =>
+        a.prefix.localeCompare(b.prefix, 'ja') ||
+        (a.prefix < b.prefix ? -1 : a.prefix > b.prefix ? 1 : 0) ||
+        a.start - b.start || a.open - b.open || a.end - b.end ||
+        a.breakMinutes - b.breakMinutes ||
+        String(a.row.pattern_name || '').localeCompare(String(b.row.pattern_name || ''), 'ja') ||
+        String(a.row.shift_pattern_id || '').localeCompare(String(b.row.shift_pattern_id || ''), 'ja')
+      ).map((entry) => entry.row);
     }
 
     function buildViewStaffRoster(workplaceCode, cachedRoster) {
