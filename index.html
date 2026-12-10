@@ -348,6 +348,14 @@
     .staff-meta { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; font-weight: 500; line-height: 1.35; }
     .shift-cell { background: #fff; position: relative; transition: background .12s ease, box-shadow .12s ease; }
     .shift-cell.editable { cursor: pointer; }
+    /* STEP5-249-5A: visual cursors only; native fallback for unsupported SVG. */
+    #shiftTable[data-cursor-mode2495a="erase"] .shift-cell.editable { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M3%2024%2017%205a3%203%200%200%201%204-1l8%206a3%203%200%200%201%201%204L19%2028H8Z%22%20fill%3D%22%23f4a1ad%22%20stroke%3D%22%2326352e%22%20stroke-width%3D%221.6%22%2F%3E%3Cpath%20d%3D%22m10%2014%2012%209-4%205H8l-5-4Z%22%20fill%3D%22%23f5f7fa%22%20stroke%3D%22%2326352e%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M3%2024h24%22%20stroke%3D%22%2326352e%22%20stroke-width%3D%221.2%22%2F%3E%3C%2Fsvg%3E") 3 24, crosshair; }
+    #shiftTable[data-cursor-mode2495a="pick"] .shift-cell.editable { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22m4%2028%202-8L19%207l6%206L12%2026Z%22%20fill%3D%22%23d9ebff%22%20stroke%3D%22%2326352e%22%20stroke-width%3D%221.6%22%2F%3E%3Cpath%20d%3D%22m16%206%203-3a3%203%200%200%201%204%200l6%206a3%203%200%200%201%200%204l-3%203Z%22%20fill%3D%22%235c93d1%22%20stroke%3D%22%2326352e%22%20stroke-width%3D%221.6%22%2F%3E%3Cpath%20d%3D%22m3%2029%205-5%22%20stroke%3D%22%2326352e%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") 3 29, crosshair; }
+    #shiftTable[data-cursor-mode2495a="lock"] .shift-cell.editable { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M9%2014V9a7%207%200%200%201%2014%200v5%22%20fill%3D%22none%22%20stroke%3D%22%2326352e%22%20stroke-width%3D%223%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2213%22%20width%3D%2222%22%20height%3D%2216%22%20rx%3D%224%22%20fill%3D%22%23f3c46f%22%20stroke%3D%22%2326352e%22%20stroke-width%3D%221.6%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2220%22%20r%3D%222%22%20fill%3D%22%2326352e%22%2F%3E%3Cpath%20d%3D%22M16%2021v4%22%20stroke%3D%22%2326352e%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E") 16 21, pointer; }
+    #shiftTable[data-cursor-mode2495a="blocked"] .shift-cell.editable,
+    #shiftTable:is([data-cursor-mode2495a="erase"], [data-cursor-mode2495a="normal"]) .shift-cell.editable:has(.time-leave-cell-badge) { cursor: not-allowed; }
+    #shiftTable .shift-cell.editable :is(button, a, [role="button"]) { cursor: pointer; }
+    #shiftTable .shift-cell.editable button:disabled { cursor: not-allowed; }
     .shift-cell.editable:hover { background: var(--green-050); }
     .shift-cell.assigned { background: #f4f8f6; }
     .shift-cell.public-holiday { background: #fff0ee; }
@@ -393,6 +401,11 @@
     .shift-cell-content span { color: var(--text); font-size: 10px; }
     .shift-cell-content small { color: var(--muted); font-size: 9px; }
     .draft-actions { margin-left: auto; }
+    /* STEP5-249-2: compact draft history controls. */
+    .draft-history-tools2492 { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+    .draft-history-tools2492 .tool-chip { gap: 3px; white-space: nowrap; }
+    .draft-history-tools2492 svg { width: 15px; height: 15px; flex: 0 0 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
     .draft-state { font-size: 11px; color: var(--muted); white-space: nowrap; }
     .draft-state.dirty { color: var(--green-800); font-weight: 800; }
     .segment-stack { display: grid; gap: 5px; padding-bottom: 0; }
@@ -1791,7 +1804,7 @@
                 <button class="tool-chip" type="button" disabled>読み込み中</button>
               </div>
               <div class="toolbar-pattern-row">
-                <span class="tool-label toolbar-pattern-title">勤務パターン</span>
+                <span class="tool-label toolbar-pattern-title" title="Shift＋勤務セルをクリックすると、その勤務パターンを選択できます">勤務パターン</span>
                 <div id="workPatternTools" class="tool-group" aria-label="勤務パターン（横スクロール）">
                 <button class="tool-chip selected" disabled>未登録</button>
               </div>
@@ -1803,9 +1816,13 @@
               <div class="tool-group cell-actions">
                 <span class="tool-label">操作</span>
                 <button id="lockCellButton" class="tool-chip" type="button" disabled title="固定モード：勤務セルをクリックして固定／解除">固定</button>
-                <button id="clearCellButton" class="tool-chip" type="button" disabled>消去</button>
+                <button id="clearCellButton" class="tool-chip" type="button" disabled title="消去モード／シフト表上でSpace＋クリックでも消去できます">消去</button>
               </div>
               <div class="tool-group draft-actions">
+                <div class="draft-history-tools2492" role="group" aria-label="下書き編集履歴">
+                  <button id="draftUndo2492" class="tool-chip" type="button" disabled aria-label="元に戻す" aria-keyshortcuts="Control+Z Meta+Z" title="元に戻す (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12"/></svg>戻す</button>
+                  <button id="draftRedo2492" class="tool-chip" type="button" disabled aria-label="やり直す" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" title="やり直す (Ctrl+Y)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12"/></svg>やり直す</button>
+                </div>
                 <span id="draftStateText" class="draft-state">月度未作成</span>
                 <button id="draftSaveButton" class="btn primary mini" type="button" disabled>下書き保存</button>
               </div>
@@ -2004,6 +2021,9 @@
       });
       document.getElementById('staffSummaryDialog2482').addEventListener('close', () => { if (!document.getElementById('staffSummaryDialog2482').open) closeStaffSummary2482(); });
       document.addEventListener('keydown', handleEditorLayoutKeydown);
+      initializeDraftHistoryControls2492();
+      initializeSpaceClear2493();
+      initializeEditorCursor2495A();
       applyEditorLayoutPreference();
       document.getElementById('retryButton').addEventListener('click', handleRetry);
       document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
@@ -2090,6 +2110,7 @@
       document.getElementById('segmentWorkplace').addEventListener('change', handleSegmentWorkplaceChange);
       document.getElementById('segmentDailyPattern').addEventListener('change', handleDailyPatternChange);
       document.getElementById('segmentDailyRemarks').addEventListener('input', handleDailyRemarksInput);
+      document.getElementById('segmentDailyRemarks').addEventListener('blur', endDraftHistoryRemarks2491);
       document.getElementById('staffSettingsNav').addEventListener('click', openStaffSettings);
       document.getElementById('staffSettingsCloseButton').addEventListener('click', closeStaffSettings);
       document.getElementById('staffSettingsResetButton').addEventListener('click', resetStaffSettingsForm);
@@ -2645,6 +2666,7 @@
 
     function returnToEntryPortal() {
       if (!state.auth || !state.entryBootstrap?.entry) return;
+      resetDraftHistory2491();
       showEntryPortal(state.entryBootstrap.entry);
       scheduleEntryPrefetch();
     }
@@ -2776,6 +2798,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
         master_data: cached.master_data || { shift_patterns: [], positions: [], work_types: [], workplaces: [] }
       });
 
+      if (state.selectedWorkplaceCode !== context.selected_workplace_code) resetDraftHistory2491();
       state.selectedWorkplaceCode = context.selected_workplace_code;
       state.workplaceContext = context;
       state.bootstrap = viewData;
@@ -2950,6 +2973,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     }
 
     function clearAuthenticatedCache() {
+      resetDraftHistory2491();
       closeStaffSummary2482();
       state.authenticatedBootstrap = null;
       state.workplaceCache = {};
@@ -3469,8 +3493,8 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       });
       if (editable) {
         body.querySelectorAll('.shift-cell[data-cell-key]').forEach((cell) => {
-          cell.addEventListener('click', (event) => { if (!(event.target && event.target.closest('[data-segment-edit], [data-hourly-edit]'))) handleShiftCellInput(cell); });
-          cell.addEventListener('keydown', (event) => { if (event.target === cell && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); handleShiftCellInput(cell); } });
+          cell.addEventListener('click', (event) => { if (!(event.target && event.target.closest('[data-segment-edit], [data-hourly-edit]'))) handleShiftCellClick2493(cell, event); });
+          cell.addEventListener('keydown', (event) => { if (event.target === cell && event.key === 'Enter' && !spaceClearContext2493) { event.preventDefault(); handleShiftCellInput(cell); } });
           const trigger = cell.querySelector('[data-segment-edit]');
           if (trigger) trigger.addEventListener('click', (event) => { event.stopPropagation(); openSegmentEditor(cell); });
         });
@@ -4373,7 +4397,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
         if (row.workplace_code) return !selectedWorkplaceCode || String(row.workplace_code) === selectedWorkplaceCode;
         if (row.office_station_enabled && String(row.remarks || '').startsWith('OfficeStation取込')) return false;
         return true;
-      }));
+      }), selectedWorkplaceCode);
       const positions = Array.isArray(masterData.positions) ? masterData.positions : [];
       const editable = isCurrentPeriodEditable();
       sanitizeEditorSelectionForMasterData(masterData);
@@ -4482,7 +4506,10 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       updateDraftControls();
     }
 
-    function handleShiftCellInput(cell) {
+    function handleShiftCellInput(cell, modeOverride = '') {
+      return withDraftHistory2491('cell', () => handleShiftCellInput2491Impl(cell, modeOverride));
+    }
+    function handleShiftCellInput2491Impl(cell, modeOverride = '') {
       if (!cell || !isCurrentPeriodEditable() || state.draftBusy) return;
       const draft = getCurrentDraftState();
       if (!draft) return;
@@ -4491,13 +4518,15 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       const workDate = String(cell.dataset.workDate || '');
       if (!key || !employeeId || !workDate) return;
       const current = draft.cells[key] || null;
-      if (state.editMode === 'lock') {
+      const editMode = modeOverride === 'clear' ? 'clear' : state.editMode;
+      if (editMode === 'lock') {
         if (!current) {
           showNotice('勤務が入っているセルのみ固定できます。');
           return;
         }
         const next = cloneDraftAssignment(current);
         next.is_locked = !Boolean(current.is_locked);
+        captureDraftHistoryCell2491(draft, key);
         draft.cells[key] = next;
         updateDirtyStateForKey(draft, key);
         renderSingleShiftCell(cell);
@@ -4514,14 +4543,15 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
         showNotice('この日には時間有休があります。勤務の変更・消去・全日休暇への変更前に、時間有休を取り消す必要があります。', true);
         return;
       }
-      if (state.editMode === 'clear') {
+      if (editMode === 'clear') {
+        captureDraftHistoryCell2491(draft, key);
         draft.cells[key] = null;
         updateDirtyStateForKey(draft, key);
         renderSingleShiftCell(cell);
         updateDraftControls();
         return;
       }
-      if (state.editMode === 'holiday') {
+      if (editMode === 'holiday') {
         const leaveType = state.selectedFullDayLeaveType || 'PUBLIC_HOLIDAY';
         if (!FULL_DAY_LEAVE_LABELS_5230[leaveType]) return;
         const homeWorkplaceCode = getEmployeeHomeWorkplace(employeeId) || state.selectedWorkplaceCode;
@@ -4532,6 +4562,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
             (current.placements.length > 1 || current.placements.some((p) => String(p.workplace_code || '') !== String(state.selectedWorkplaceCode)))) {
           showNotice('店舗移動を含む勤務は全日休暇に直接切り替えられません。配置内容を先に確認してください。', true); return;
         }
+        captureDraftHistoryCell2491(draft, key);
         draft.cells[key] = {
           assignment_id: current?.assignment_id || '', shift_period_id: draft.shift_period_id || state.bootstrap?.current_period?.shift_period_id || '',
           employee_id: employeeId, work_date: workDate, workplace_code: homeWorkplaceCode,
@@ -4567,6 +4598,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
           start_time: pattern.start_time || '', end_time: pattern.end_time || '', status: 'active'
         }]
       };
+      captureDraftHistoryCell2491(draft, key);
       draft.cells[key] = next;
       updateDirtyStateForKey(draft, key);
       renderSingleShiftCell(cell);
@@ -4670,6 +4702,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       if(!values.delete){const s=minutesFromTime(values.start_time),e=minutesFromTime(values.end_time);if(!Number.isFinite(s)||!Number.isFinite(e)||e<=s||(e-s)%60!==0||s<minutesFromTime(assignment.start_time)||e>minutesFromTime(assignment.end_time)){window.alert('勤務時間内で1時間単位の時刻を指定してください。');return;}}
       const payload={auth:state.auth,shift_period_id:periodId,workplace_code:workplace,employee_id:employeeId,work_date:workDate,...values};
       if(row){payload.time_leave_id=row.time_leave_id;payload.expected_revision_no=row.revision_no;}
+      resetDraftHistory2491();
       state.draftBusy=true;state.periodBusy=true;closeStep5230TimeLeave();invalidateShiftCheckResult();updateDraftControls();setOperationBusy(true,'時間有休を保存しています...','保存結果を再読込して確認します。');
       let writeAttempted=false,verified=false;
       try {
@@ -4989,6 +5022,301 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       return result;
     }
 
+    // STEP5-249-1: in-memory history of local draft edits only; no API or storage.
+    const DRAFT_HISTORY_LIMIT_2491 = 3;
+    let draftHistoryTransaction2491 = null;
+    let draftHistoryRemarkGroup2491 = null;
+
+    function resetDraftHistory2491(draft = getCurrentDraftState()) {
+      if (draft) draft.history2491 = { undo: [], redo: [] };
+      draftHistoryRemarkGroup2491 = null;
+      queueMicrotask(refreshDraftHistoryControls2492);
+    }
+    function getDraftHistory2491(draft = getCurrentDraftState()) {
+      if (!draft) return null;
+      if (!draft.history2491) resetDraftHistory2491(draft);
+      return draft.history2491;
+    }
+    function endDraftHistoryRemarks2491() { draftHistoryRemarkGroup2491 = null; }
+    function withDraftHistory2491(label, action) {
+      const draft = getCurrentDraftState();
+      if (!draft || draftHistoryTransaction2491) return action();
+      if (label !== 'remarks') endDraftHistoryRemarks2491();
+      else if (!draftHistoryRemarkGroup2491) draftHistoryRemarkGroup2491 = {};
+      const history = getDraftHistory2491(draft);
+      const tx = { draft, history, workplace: String(state.selectedWorkplaceCode || ''),
+        label, remarkGroup: label === 'remarks' ? draftHistoryRemarkGroup2491 : null, before: new Map() };
+      draftHistoryTransaction2491 = tx;
+      try { return action(); }
+      finally {
+        draftHistoryTransaction2491 = null;
+        if (getCurrentDraftState() === draft && draft.history2491 === history && tx.workplace === String(state.selectedWorkplaceCode || '')) {
+          const changes = [];
+          tx.before.forEach((before, key) => {
+            const after = cloneDraftAssignment(draft.cells[key]);
+            if (!draftAssignmentsEqual(before, after)) changes.push({ key, before, after });
+          });
+          if (changes.length) {
+            const last = history.undo[history.undo.length - 1];
+            if (tx.remarkGroup && last?.remarkGroup === tx.remarkGroup && !history.redo.length &&
+                last.changes.length === 1 && changes.length === 1 && last.changes[0].key === changes[0].key &&
+                draftAssignmentsEqual(last.changes[0].after, changes[0].before)) {
+              last.changes[0].after = changes[0].after;
+              if (draftAssignmentsEqual(last.changes[0].before, last.changes[0].after)) history.undo.pop();
+            } else {
+              history.undo.push({ label, workplace: tx.workplace, remarkGroup: tx.remarkGroup, changes });
+              if (history.undo.length > DRAFT_HISTORY_LIMIT_2491) history.undo.shift();
+            }
+            history.redo.length = 0;
+          }
+        }
+        refreshDraftHistoryControls2492();
+      }
+    }
+    function captureDraftHistoryCell2491(draft, key) {
+      const tx = draftHistoryTransaction2491;
+      if (tx && tx.draft === draft && !tx.before.has(key)) tx.before.set(key, cloneDraftAssignment(draft.cells[key]));
+    }
+    function canUseDraftHistory2491() {
+      return Boolean(getCurrentDraftState() && isCurrentPeriodEditable() && !state.entryMode && !state.employeePortalMode &&
+        !state.draftBusy && !state.periodBusy && !state.workplaceBusy && !state.entryOpenBusy && !state.shiftCheckBusy &&
+        !state.autoScheduleBusy && !state.confirmBusy && !state.publishBusy && !state.masterBusy && !state.staffSettingsBusy &&
+        !state.schedulingConditionsBusy && !state.shiftRequestBusy && !state.officeStationExportBusy && !state.officeStationExportStatusBusy &&
+        !state.segmentEditorCellKey && !draftHistoryTransaction2491 && document.getElementById('step5230TimeLeaveDialog')?.hidden !== false &&
+        document.getElementById('operationBusyLayer')?.hidden !== false);
+    }
+    function getDraftHistoryStatus2491() {
+      const history = getDraftHistory2491();
+      const enabled = canUseDraftHistory2491();
+      return { undoCount: history?.undo.length || 0, redoCount: history?.redo.length || 0,
+        canUndo: Boolean(enabled && history?.undo.length), canRedo: Boolean(enabled && history?.redo.length) };
+    }
+    function applyDraftHistory2491(direction) {
+      if (direction !== 'undo' && direction !== 'redo') return false;
+      if (!canUseDraftHistory2491()) return false;
+      const draft = getCurrentDraftState(), history = getDraftHistory2491(draft);
+      const from = history[direction], to = history[direction === 'undo' ? 'redo' : 'undo'];
+      const entry = from[from.length - 1];
+      if (!entry || entry.workplace !== String(state.selectedWorkplaceCode || '')) return false;
+      const expected = direction === 'undo' ? 'after' : 'before';
+      const target = direction === 'undo' ? 'before' : 'after';
+      // Validate all cells before touching any of them. Do not bypass hourly leave protection.
+      for (const change of entry.changes) {
+        const row = change.before || change.after;
+        if (!draftAssignmentsEqual(draft.cells[change.key] || null, change[expected])) {
+          resetDraftHistory2491(draft);
+          showNotice('編集履歴と現在の勤務が一致しないため、履歴を破棄しました。', true);
+          return false;
+        }
+        if (row && hasTimeLeaveOnCell5237(row.employee_id, row.work_date)) {
+          showNotice('時間有休がある勤務は履歴から変更できません。', true);
+          return false;
+        }
+      }
+      endDraftHistoryRemarks2491();
+      entry.changes.forEach(change => {
+        if (change[target]) draft.cells[change.key] = cloneDraftAssignment(change[target]);
+        else delete draft.cells[change.key];
+        updateDirtyStateForKey(draft, change.key);
+      });
+      from.pop(); to.push(entry);
+      // Rebuild the roster as placements can change which staff are visible.
+      applyWorkplaceFromCache(state.selectedWorkplaceCode);
+      updateDraftControls();
+      return true;
+    }
+    function undoDraft2491() { return applyDraftHistory2491('undo'); }
+    function redoDraft2491() { return applyDraftHistory2491('redo'); }
+
+    // STEP5-249-2: UI and keyboard entry points; all mutations remain in 2491.
+    const DRAFT_HISTORY_OVERLAYS_2492 = '.master-modal-layer, .segment-modal-layer, .shift-check-modal-layer, .publish-history-modal-layer, .daily-timeline-modal-layer, .time-leave-dialog-layer, #operationBusyLayer, #authGate';
+    function isDraftHistoryUiAvailable2492() {
+      const admin = document.getElementById('adminApp');
+      const table = document.getElementById('shiftTable');
+      if (!admin || admin.hidden || !table || !table.getClientRects().length) return false;
+      if (document.querySelector('dialog[open], #conditionPanel.open')) return false;
+      if (Array.from(document.querySelectorAll(DRAFT_HISTORY_OVERLAYS_2492)).some(node => !node.hidden)) return false;
+      return canUseDraftHistory2491();
+    }
+    function refreshDraftHistoryControls2492() {
+      const undo = document.getElementById('draftUndo2492');
+      const redo = document.getElementById('draftRedo2492');
+      if (!undo || !redo) return;
+      const status = getDraftHistoryStatus2491();
+      const available = isDraftHistoryUiAvailable2492();
+      if (!available && spaceClearContext2493 && !draftHistoryTransaction2491) resetSpaceClear2493();
+      refreshEditorCursor2495A(available);
+      undo.disabled = !available || !status.canUndo;
+      redo.disabled = !available || !status.canRedo;
+      undo.title = '元に戻す (Ctrl+Z / Cmd+Z)・履歴 ' + status.undoCount + ' 件';
+      redo.title = 'やり直す (Ctrl+Y / Ctrl+Shift+Z / Cmd+Shift+Z)・履歴 ' + status.redoCount + ' 件';
+    }
+    function runDraftHistoryAction2492(direction) {
+      if (!isDraftHistoryUiAvailable2492()) { refreshDraftHistoryControls2492(); return false; }
+      try { return direction === 'undo' ? undoDraft2491() : direction === 'redo' ? redoDraft2491() : false; }
+      finally { refreshDraftHistoryControls2492(); }
+    }
+    function handleDraftHistoryKeydown2492(event) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.altKey ||
+          Boolean(event.ctrlKey) === Boolean(event.metaKey)) return;
+      const target = event.target;
+      const focused = document.activeElement;
+      const editing = node => node instanceof Element && (node.isContentEditable ||
+        Boolean(node.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')));
+      if (editing(target) || editing(focused)) return;
+      const key = String(event.key || '').toLowerCase();
+      const direction = key === 'z' ? (event.shiftKey ? 'redo' : 'undo') :
+        key === 'y' && event.ctrlKey && !event.shiftKey ? 'redo' : '';
+      if (!direction || !isDraftHistoryUiAvailable2492()) return;
+      const status = getDraftHistoryStatus2491();
+      if (!(direction === 'undo' ? status.canUndo : status.canRedo)) return;
+      event.preventDefault();
+      // Holding a key must not consume multiple history entries.
+      if (!event.repeat) runDraftHistoryAction2492(direction);
+    }
+    function initializeDraftHistoryControls2492() {
+      document.getElementById('draftUndo2492').addEventListener('click', () => runDraftHistoryAction2492('undo'));
+      document.getElementById('draftRedo2492').addEventListener('click', () => runDraftHistoryAction2492('redo'));
+      document.addEventListener('keydown', handleDraftHistoryKeydown2492);
+      // Observe only view/overlay visibility, not edits or table subtree changes.
+      const observer = new MutationObserver(refreshDraftHistoryControls2492);
+      document.querySelectorAll(DRAFT_HISTORY_OVERLAYS_2492 + ', #adminApp, dialog, #conditionPanel').forEach(node => {
+        observer.observe(node, { attributes: true, attributeFilter: ['hidden', 'open', 'class'] });
+      });
+      window.addEventListener('resize', refreshDraftHistoryControls2492);
+      refreshDraftHistoryControls2492();
+    }
+
+    // STEP5-249-3: Space is a momentary clear shortcut, not a change of toolbar mode.
+    let spaceClearContext2493 = null;
+    function resetSpaceClear2493() {
+      spaceClearContext2493 = null;
+      document.getElementById('shiftTable')?.classList.remove('space-clear2493');
+      refreshEditorCursor2495A();
+    }
+    function isSpaceKey2493(event) { return event.code === 'Space' || event.key === ' ' || event.key === 'Spacebar'; }
+    function isSpaceTextEntry2493(node) {
+      return node instanceof Element && (node.isContentEditable ||
+        Boolean(node.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')));
+    }
+    function handleSpaceClearKeydown2493(event) {
+      if (!isSpaceKey2493(event) || event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
+          event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (isSpaceTextEntry2493(event.target) || isSpaceTextEntry2493(document.activeElement)) { resetSpaceClear2493(); return; }
+      const table = document.getElementById('shiftTable');
+      const onCell = node => node instanceof Element && Boolean(node.closest('#shiftTable .shift-cell.editable')) &&
+        !node.closest('button, a, [role="button"]');
+      if (!table || (!table.matches(':hover') && !onCell(event.target) && !onCell(document.activeElement))) return;
+      if (!isDraftHistoryUiAvailable2492()) { resetSpaceClear2493(); return; }
+      event.preventDefault(); // avoid page scroll, toolbar activation and cell keyboard assignment
+      event.stopPropagation();
+      if (event.repeat || spaceClearContext2493) return;
+      spaceClearContext2493 = { draft: getCurrentDraftState(), workplace: String(state.selectedWorkplaceCode || '') };
+      table.classList.add('space-clear2493');
+      refreshEditorCursor2495A();
+    }
+    function handleSpaceClearKeyup2493(event) {
+      if (!isSpaceKey2493(event) || !spaceClearContext2493) return;
+      resetSpaceClear2493();
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    function handleShiftCellClick2493(cell, event) {
+      const context = spaceClearContext2493;
+      if (!context) {
+        // Shift-click must never fall through to normal assignment, even when picking fails.
+        if (event.shiftKey) return handlePatternEyedropper2494(cell, event);
+        return handleShiftCellInput(cell);
+      }
+      // Do not fall through to a normal edit if a held shortcut becomes invalid.
+      if (context.draft !== getCurrentDraftState() || context.workplace !== String(state.selectedWorkplaceCode || '') ||
+          !isDraftHistoryUiAvailable2492()) { resetSpaceClear2493(); return; }
+      if (event.detail < 1 || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      const key = String(cell?.dataset.cellKey || '');
+      if (!key || !context.draft.cells[key]) return; // clearing an already empty cell is a no-op
+      return handleShiftCellInput(cell, 'clear');
+    }
+    // STEP5-249-4: eyedropper selects a tool only; never edits source assignments or history.
+    function handlePatternEyedropper2494(cell, event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.detail < 1 || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey ||
+          !isDraftHistoryUiAvailable2492()) return;
+      const key = String(cell?.dataset.cellKey || '');
+      const assignment = key && getCurrentDraftState()?.cells?.[key];
+      if (!assignment) return; // blank cells do not change selection
+      if (isFullDayLeaveAssignment(assignment)) {
+        const type = String(assignment.work_type);
+        if (type !== 'PUBLIC_HOLIDAY' && !state.activePeriodWorkspace?.time_leave_payload_valid) {
+          showNotice('この休暇区分は現在選択できません。', true); return;
+        }
+        selectStep5230FullDayLeaveMode(type);
+        return;
+      }
+      const patternId = String(assignment.shift_pattern_id || '');
+      const master = state.bootstrap?.master_data?.shift_patterns || [];
+      const pattern = master.find(row => String(row.shift_pattern_id || '') === patternId);
+      const root = document.getElementById('workPatternTools');
+      // A cached pattern for a different workplace or a stopped pattern is not a selectable tool.
+      const available = root && Array.from(root.querySelectorAll('[data-pattern-id]')).some(button =>
+        !button.disabled && button.dataset.patternId === patternId);
+      if (!patternId || !pattern || String(pattern.status || '').toLowerCase() === 'inactive' || !available) {
+        showNotice('この勤務パターンは現在選択できません。勤務パターン一覧を確認してください。', true); return;
+      }
+      selectShiftPattern(patternId); // same default position as clicking the pattern button
+      // Reveal the selected chip without moving the page or the shift table vertically.
+      const selected = Array.from(root.querySelectorAll('[data-pattern-id]')).find(button => button.dataset.patternId === patternId);
+      if (selected) {
+        const outer = root.getBoundingClientRect(), inner = selected.getBoundingClientRect();
+        if (inner.left < outer.left) root.scrollLeft += inner.left - outer.left;
+        else if (inner.right > outer.right) root.scrollLeft += inner.right - outer.right;
+      }
+    }
+    function initializeSpaceClear2493() {
+      document.addEventListener('keydown', handleSpaceClearKeydown2493, true);
+      document.addEventListener('keyup', handleSpaceClearKeyup2493, true);
+      window.addEventListener('blur', resetSpaceClear2493);
+      document.addEventListener('visibilitychange', resetSpaceClear2493);
+      document.addEventListener('focusin', event => { if (isSpaceTextEntry2493(event.target)) resetSpaceClear2493(); });
+    }
+
+    // STEP5-249-5A: derive a visual mode from the existing edit/shortcut state.
+    // No event is consumed here and no assignment, selection, or history is changed.
+    let cursorModifiers2495A = { shift: false, other: false };
+    function refreshEditorCursor2495A(available = isDraftHistoryUiAvailable2492()) {
+      const table = document.getElementById('shiftTable');
+      if (!table) return;
+      const { shift, other } = cursorModifiers2495A;
+      const mode = !available ? 'blocked' :
+        spaceClearContext2493 ? (shift || other ? 'blocked' : 'erase') :
+        shift ? (other ? 'blocked' : 'pick') :
+        state.editMode === 'clear' ? 'erase' : state.editMode === 'lock' ? 'lock' : 'normal';
+      if (table.dataset.cursorMode2495a !== mode) table.dataset.cursorMode2495a = mode;
+    }
+    function updateCursorModifiers2495A(event) {
+      const textEntry = isSpaceTextEntry2493(event.target) || isSpaceTextEntry2493(document.activeElement);
+      const shift = !textEntry && !event.isComposing && Boolean(event.shiftKey);
+      const other = Boolean(event.ctrlKey || event.metaKey || event.altKey);
+      if (shift === cursorModifiers2495A.shift && other === cursorModifiers2495A.other) return;
+      cursorModifiers2495A = { shift, other };
+      refreshEditorCursor2495A();
+    }
+    function resetCursorModifiers2495A() {
+      cursorModifiers2495A = { shift: false, other: false };
+      refreshEditorCursor2495A();
+    }
+    function initializeEditorCursor2495A() {
+      document.addEventListener('keydown', updateCursorModifiers2495A, true);
+      document.addEventListener('keyup', updateCursorModifiers2495A, true);
+      document.getElementById('shiftTable')?.addEventListener('pointermove', updateCursorModifiers2495A);
+      window.addEventListener('blur', resetCursorModifiers2495A);
+      document.addEventListener('visibilitychange', resetCursorModifiers2495A);
+      document.addEventListener('focusin', event => {
+        if (isSpaceTextEntry2493(event.target)) resetCursorModifiers2495A();
+      });
+      refreshEditorCursor2495A();
+    }
+
     function initializeGlobalDraftState(source, force) {
       if (!force && state.draftState) return state.draftState;
       const baseline = {};
@@ -5002,6 +5330,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       const cells = {};
       Object.keys(baseline).forEach((key) => { cells[key] = cloneDraftAssignment(baseline[key]); });
       state.draftState = {shift_period_id:String(source?.shift_period_id || state.bootstrap?.current_period?.shift_period_id || ''), baseline, cells, dirty:{}};
+      resetDraftHistory2491(state.draftState);
       return state.draftState;
     }
 
@@ -5107,16 +5436,40 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       return clock ? text.slice(0, clock.index + clock[1].length).trim().replace(/\s+/g, ' ') : '';
     }
 
-    function sortPatternsForDisplay2471(rows) {
+    // STEP5-249-4A: 確認済みの略称のみ明示。その他は表示候補全行の単独勤務地情報から保守的に判定する。
+    function preferredPatternPrefixes2494A(entries, workplaceCode) {
+      const code = String(workplaceCode || '').trim();
+      if (!code) return new Set();
+      const confirmed = new Map([['第一', 'dai1']]);
+      const preferred = new Set([...confirmed].filter(([, owner]) => owner === code).map(([prefix]) => prefix));
+      // 確認済みの勤務地はその略称だけを優先し、ヘルプ用略称を混ぜない。
+      if (preferred.size) return preferred;
+      const groups = new Map();
+      entries.forEach(({row, prefix}) => {
+        if (!prefix || confirmed.has(prefix)) return;
+        const related = Array.from(new Set((Array.isArray(row.related_workplace_codes) ? row.related_workplace_codes : []).map(v => String(v || '').trim()).filter(Boolean)));
+        const owner = String(row.workplace_code || '').trim();
+        const single = related.length ? (related.length === 1 && related[0] === code && (!owner || owner === code)) : owner === code;
+        groups.set(prefix, (groups.get(prefix) ?? true) && single);
+      });
+      groups.forEach((matches, prefix) => { if (matches) preferred.add(prefix); });
+      return preferred;
+    }
+
+    function sortPatternsForDisplay2471(rows, preferredWorkplaceCode = '') {
       // 略称の抽出は各行1回のみ。検索用Map・内部処理順・元データには触れない。
-      return (Array.isArray(rows) ? rows : []).map((row) => ({
+      const entries = (Array.isArray(rows) ? rows : []).map((row) => ({
         row,
         prefix: patternDisplayPrefix2476A(row.pattern_name),
         start: patternClockMinutes2471(row.start_time),
         open: Number(isOpenEndedUiPattern(row)),
         end: patternClockMinutes2471(row.end_time),
         breakMinutes: Number(row.break_minutes || 0)
-      })).sort((a,b) =>
+      }));
+      const preferred = preferredPatternPrefixes2494A(entries, preferredWorkplaceCode);
+      const rank = (entry) => preferred.has(entry.prefix) ? 0 : entry.prefix ? 2 : 1;
+      return entries.sort((a,b) =>
+        (preferred.size ? rank(a) - rank(b) : 0) ||
         a.prefix.localeCompare(b.prefix, 'ja') ||
         (a.prefix < b.prefix ? -1 : a.prefix > b.prefix ? 1 : 0) ||
         a.start - b.start || a.open - b.open || a.end - b.end ||
@@ -5175,6 +5528,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     }
 
     function closeSegmentEditor() {
+      endDraftHistoryRemarks2491();
       document.getElementById('segmentModal').hidden = true;
       state.segmentEditorCellKey = '';
       state.segmentEditorPerson = null;
@@ -5284,9 +5638,13 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     function handleSegmentWorkplaceChange() { refreshSegmentMasterSelects(); }
 
     function handleDailyPatternChange() {
+      return withDraftHistory2491('pattern', () => handleDailyPatternChange2491Impl());
+    }
+    function handleDailyPatternChange2491Impl() {
       const assignment = getEditingCellAssignment(); const pattern = getSelectedDailyPattern(); const draft = getCurrentDraftState(); const key = state.segmentEditorCellKey;
       if (!assignment || !pattern || !draft || !key) return;      if (isTimeLeaveWorkspaceUnsafe5237() || hasTimeLeaveOnCell5237(assignment.employee_id, assignment.work_date)) { setSegmentMessage('時間有休がある勤務は変更できません。', true); return; }
       if (isOpenEndedUiPattern(pattern)) { setSegmentMessage('L勤務へは月間シフト表のセルから切り替えてください。', true); return; }
+      captureDraftHistoryCell2491(draft, key);
       assignment.shift_pattern_id = String(pattern.shift_pattern_id || ''); assignment.start_time = pattern.start_time || ''; assignment.end_time = pattern.end_time || ''; assignment.break_minutes = Number(pattern.break_minutes || 0);
       const error = validateLocalPlacements(assignment.placements || [], assignment);
       updateDirtyStateForKey(draft, key); renderDailyPatternSummary(assignment); renderSegmentEditorList();
@@ -5295,7 +5653,11 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     }
 
     function handleDailyRemarksInput() {
+      return withDraftHistory2491('remarks', () => handleDailyRemarksInput2491Impl());
+    }
+    function handleDailyRemarksInput2491Impl() {
       const assignment=getEditingCellAssignment(); const draft=getCurrentDraftState(); const key=state.segmentEditorCellKey; if(!assignment||!draft||!key)return;
+      captureDraftHistoryCell2491(draft, key);
       assignment.remarks=document.getElementById('segmentDailyRemarks').value.trim(); updateDirtyStateForKey(draft,key); updateDraftControls();
     }
 
@@ -5311,8 +5673,12 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     }
 
     function deleteSegment(segmentId) {
+      return withDraftHistory2491('placement', () => deleteSegment2491Impl(segmentId));
+    }
+    function deleteSegment2491Impl(segmentId) {
       const draft=getCurrentDraftState(); const key=state.segmentEditorCellKey; const assignment=getEditingCellAssignment(); if(!draft||!key||!assignment)return;
       if (isTimeLeaveWorkspaceUnsafe5237() || hasTimeLeaveOnCell5237(assignment.employee_id, assignment.work_date)) { setSegmentMessage('時間有休がある勤務は変更できません。', true); return; }
+      captureDraftHistoryCell2491(draft, key);
       assignment.placements=getEditingPlacements().filter((row)=>String(row.client_id||row.position_assignment_id)!==String(segmentId||''));
       updateDirtyStateForKey(draft,key); renderSegmentEditorList(); resetSegmentForm(false);
       const cell=document.querySelector('.shift-cell[data-cell-key="'+cssEscapeValue(key)+'"]'); if(cell) renderSingleShiftCell(cell); updateDraftControls();
@@ -5320,6 +5686,9 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     }
 
     function handleSegmentFormSubmit(event) {
+      return withDraftHistory2491('placement', () => handleSegmentFormSubmit2491Impl(event));
+    }
+    function handleSegmentFormSubmit2491Impl(event) {
       event.preventDefault();
       const draft=getCurrentDraftState(); const key=state.segmentEditorCellKey; const assignment=getEditingCellAssignment(); if(!draft||!key||!assignment)return;
       if (isTimeLeaveWorkspaceUnsafe5237() || hasTimeLeaveOnCell5237(assignment.employee_id, assignment.work_date)) { setSegmentMessage('時間有休がある勤務は変更できません。', true); return; }
@@ -5330,6 +5699,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       const next={client_id:clientId, position_assignment_id:positionAssignmentId, assignment_id:assignment.assignment_id||'', workplace_code:workplaceCode, position_code:String(document.getElementById('segmentPosition').value||''), start_time:document.getElementById('segmentStart').value, end_time:document.getElementById('segmentEnd').value, status:'active'};
       const candidate=getEditingPlacements().filter((row)=>String(row.client_id||row.position_assignment_id)!==String(clientId||'')).concat([next]).sort(comparePlacements);
       const timeError=validateLocalPlacements(candidate, assignment); if(timeError){setSegmentMessage(timeError,true);return;}
+      captureDraftHistoryCell2491(draft, key);
       assignment.placements=candidate; assignment.is_help=candidate.some((placement)=>String(placement.workplace_code||'')!==String(getEmployeeHomeWorkplace(assignment.employee_id)||''));
       updateDirtyStateForKey(draft,key); renderSegmentEditorList(); resetSegmentForm(false);
       const cell=document.querySelector('.shift-cell[data-cell-key="'+cssEscapeValue(key)+'"]'); if(cell) renderSingleShiftCell(cell); updateDraftControls();
@@ -5504,6 +5874,8 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       }
 
       updateEditorContextChip();
+      refreshDraftHistoryControls2492();
+      queueMicrotask(refreshDraftHistoryControls2492);
     }
 
 
@@ -5719,6 +6091,9 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     }
 
     function applyAutoSchedulePreview() {
+      return withDraftHistory2491('auto', () => applyAutoSchedulePreview2491Impl());
+    }
+    function applyAutoSchedulePreview2491Impl() {
       const result = state.autoSchedulePreview;
       const draft = getCurrentDraftState();
       if (!result || !draft || getCurrentDirtyCount() > 0) {
@@ -5745,6 +6120,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
         const key = buildCellKey(item.employee_id, item.work_date);
         const current = draft.cells[key] || null;
         if (current && (current.is_locked || isFullDayLeaveAssignment(current))) return;
+        captureDraftHistoryCell2491(draft, key);
         draft.cells[key] = null;
         updateDirtyStateForKey(draft, key);
       });
@@ -5753,6 +6129,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
         const key = buildCellKey(normalized.employee_id, normalized.work_date);
         const current = draft.cells[key] || null;
         if (current && (current.is_locked || isFullDayLeaveAssignment(current))) return;
+        captureDraftHistoryCell2491(draft, key);
         draft.cells[key] = normalized;
         updateDirtyStateForKey(draft, key);
       });
@@ -5834,6 +6211,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       );
       if (!approved) return;
 
+      resetDraftHistory2491();
       state.confirmBusy = true;
       updateDraftControls();
       setOperationBusy(true, 'シフトを確定しています...', 'サーバー側で全件チェックを再実行し、問題がなければ月度を確定します。');
@@ -5899,6 +6277,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       );
       if (!approved) return;
 
+      resetDraftHistory2491();
       state.publishBusy = true;
       updateDraftControls();
       setOperationBusy(true, '公開後修正を開始しています...', '現在の公開版を固定したまま、月度を修正可能な状態へ切り替えています。');
@@ -5966,6 +6345,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       );
       if (!approved) return;
 
+      resetDraftHistory2491();
       state.publishBusy = true;
       updateDraftControls();
       setOperationBusy(
@@ -6487,12 +6867,15 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
     function handleOfficeScheduleImportApplyAll(event) { const checked=Boolean(event?.target?.checked); (state.officeScheduleImport?.rows||[]).forEach((row)=>{if(row.status==='ready'||row.status==='update')row.apply=checked;}); renderOfficeScheduleImportPreview(); }
 
     function applyOfficeScheduleImportPreview() {
+      return withDraftHistory2491('import', () => applyOfficeScheduleImportPreview2491Impl());
+    }
+    function applyOfficeScheduleImportPreview2491Impl() {
       if(!state.auth||!isCurrentPeriodEditable())return; const rows=(state.officeScheduleImport?.rows||[]).filter((row)=>row.apply&&(row.status==='ready'||row.status==='update')); if(!rows.length)return; const draft=getCurrentDraftState(); if(!draft)return;
       if(!window.confirm(rows.length+'件を現在の月度下書きへ反映します。\n\nこの時点ではDBへ保存されません。月間シフトを確認後、「下書き保存」で確定します。\n複数配置・固定セル・未保存編集中セルは対象外です。続けますか？'))return;
       let applied=0; rows.forEach((row)=>{const person=row.person,pattern=row.target_pattern;if(!person||!pattern||!row.work_date)return;const key=buildCellKey(person.employee_id,row.work_date);if(draft.dirty[key]||hasTimeLeaveOnCell5237(person.employee_id,row.work_date))return;const current=draft.cells[key]||null;if(current&&(current.is_locked||isFullDayLeaveAssignment(current)||!isSimpleOfficeImportAssignment(current)))return;
         const home=getEmployeeHomeWorkplace(person.employee_id)||String(current?.workplace_code||state.selectedWorkplaceCode||''), placementExisting=current?.placements?.[0]||null, workplaceCode=String(placementExisting?.workplace_code||current?.workplace_code||home||'');
         const next={assignment_id:current?.assignment_id||'',shift_period_id:draft.shift_period_id||state.bootstrap?.current_period?.shift_period_id||'',employee_id:String(person.employee_id||''),work_date:row.work_date,workplace_code:workplaceCode,shift_pattern_id:String(pattern.shift_pattern_id||''),start_time:String(pattern.start_time||''),end_time:String(pattern.end_time||''),break_minutes:Number(pattern.break_minutes||0),work_type:'WORK',is_help:Boolean(current?.is_help),is_locked:false,input_source:'officestation_import',status:'active',remarks:current?.remarks||'',revision_no:Number(current?.revision_no||0),placements:[{client_id:placementExisting?.client_id||createClientPlacementId(),position_assignment_id:placementExisting?.position_assignment_id||'',assignment_id:current?.assignment_id||'',workplace_code:workplaceCode,position_code:placementExisting?.position_code||'',start_time:String(pattern.start_time||''),end_time:String(pattern.end_time||''),status:'active'}]};
-        draft.cells[key]=next;updateDirtyStateForKey(draft,key);applied+=1;}); closeOfficeScheduleImport(); applyWorkplaceFromCache(state.selectedWorkplaceCode); updateDraftControls(); showNotice('OfficeStation勤務予定 '+applied+'件を下書きへ反映しました。内容を確認して「下書き保存」を押してください。');
+        captureDraftHistoryCell2491(draft,key);draft.cells[key]=next;updateDirtyStateForKey(draft,key);applied+=1;}); closeOfficeScheduleImport(); applyWorkplaceFromCache(state.selectedWorkplaceCode); updateDraftControls(); showNotice('OfficeStation勤務予定 '+applied+'件を下書きへ反映しました。内容を確認して「下書き保存」を押してください。');
     }
 
     function base64ToUint8Array(base64Text) {
@@ -6939,6 +7322,7 @@ function applyWorkplaceFromCache(workplaceCode, options = {}) {
       });
 
       const revisionMode = String(state.bootstrap?.current_period_record?.status || '').toLowerCase() === 'revising';
+      resetDraftHistory2491(draft);
       state.draftBusy = true;
       renderMasterToolbar(state.bootstrap?.master_data || {});
       updateDraftControls();
